@@ -1,0 +1,46 @@
+name: Dark Psychology Video Gen
+
+on:
+  workflow_dispatch:
+    inputs:
+      json_input:
+        description: 'JSON Configuration'
+        required: true
+        default: '{"global": {"fps": 24}, "scenes": [{"clip": "clip1.mp4", "duration": 4, "mode": "peephole"}, {"clip": "clip2.mp4", "duration": 3, "mode": "fullscreen"}], "sfx": [{"name": "riser.mp3", "start": 0}]}'
+
+jobs:
+  render_video:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install System Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg imagemagick
+
+      - name: Install Python Libraries
+        run: |
+          pip install moviepy==1.0.3 numpy==1.24.3 Pillow requests
+
+      # ImageMagick Policy Fix (Common issue in MoviePy on Linux)
+      - name: Fix ImageMagick Policy
+        run: |
+          sudo sed -i 's/none/read,write/g' /etc/ImageMagick-6/policy.xml
+
+      - name: Generate Video
+        env:
+          JSON_INPUT: ${{ github.event.inputs.json_input }}
+        run: python video_generator.py
+
+      - name: Upload Video Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Final_Dark_Video
+          path: output_video.mp4
